@@ -16,6 +16,12 @@ export function retrieveBasket () {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = req.params.id
+      const user = security.authenticatedUsers.from(req)
+
+    if (!user || Number(user.bid) !== Number(id)) {
+      res.status(403).json({ error: 'Acceso denegado: no puedes ver la cesta de otro usuario.' })
+      return
+    }
       const basket = await BasketModel.findOne({ where: { id }, include: [{ model: ProductModel, paranoid: false, as: 'Products' }] })
       /* jshint eqeqeq:false */
       challengeUtils.solveIf(challenges.basketAccessChallenge, () => {
