@@ -2,7 +2,7 @@ name: Arquitectura Pipeline DevSecOps (Fases 1 a 3)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'fix/**' ]
   pull_request:
     branches: [ main ]
 
@@ -39,9 +39,20 @@ jobs:
       - name: Descargar código fuente
         uses: actions/checkout@v4
 
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # El repositorio no versiona package-lock.json (está en .gitignore) y Trivy
+      # necesita un lockfile para conocer las versiones exactas de las dependencias npm.
+      - name: Generar package-lock.json (sin instalar ni ejecutar scripts)
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      # juice-shop-master/ es una copia del proyecto original y no forma parte de la aplicación.
       - name: Generación de inventario SBOM (CycloneDX)
         run: |
-          docker run --rm -v "${{ github.workspace }}:/src" aquasec/trivy:latest fs --format cyclonedx --output /src/sbom-juiceshop.json /src
+          docker run --rm -v "${{ github.workspace }}:/src" aquasec/trivy:latest fs --skip-dirs /src/juice-shop-master --format cyclonedx --output /src/sbom-juiceshop.json /src
 
       - name: Guardar artefacto SBOM
         uses: actions/upload-artifact@v4
@@ -51,12 +62,14 @@ jobs:
 
       - name: Auditoría de paquetes npm y Dockerfile (CVEs)
         run: |
-          docker run --rm -v "${{ github.workspace }}:/src" aquasec/trivy:latest fs --format table --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH /src
+          docker run --rm -v "${{ github.workspace }}:/src" aquasec/trivy:latest fs --skip-dirs /src/juice-shop-master --scanners vuln,secret --format table --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH /src
 
   # FASE 3: Build & Staging Efímero - Docker / OWASP Juice Shop
   fase3-build-staging:
     name: "FASE 3: Build & Staging Efímero"
     runs-on: ubuntu-latest
+    # Solo se construye y despliega si el código pasó SAST y SCA
+    needs: [ fase1-sast-semgrep, fase2-sca-trivy ]
     steps:
       - name: Descargar código fuente
         uses: actions/checkout@v4
@@ -67,6 +80,13 @@ jobs:
       - name: Despliegue local en entorno aislado
         run: |
           docker run -d --name juice-shop-efimero -p 3000:3000 juice-shop-staging
-          sleep 15
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors -I http://localhost:3000
           docker ps
-          curl -I http://localhost:3000
+
+      - name: Logs del contenedor (si falla)
+        if: failure()
+        run: docker logs juice-shop-efimero || true
+
+      - name: Eliminar entorno efímero
+        if: always()
+        run: docker rm -f juice-shop-efimero || true
