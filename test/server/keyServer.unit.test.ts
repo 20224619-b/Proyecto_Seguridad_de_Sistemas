@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import path from 'node:path'
 import { describe, it, beforeEach, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { serveKeyFiles } from '../../routes/keyServer'
@@ -24,7 +25,7 @@ void describe('keyServer', () => {
     serveKeyFiles()(req, res, next)
 
     assert.equal(res.sendFile.mock.calls.length, 1)
-    assert.match(res.sendFile.mock.calls[0].arguments[0], /encryptionkeys[/\\]test.file/)
+    assert.match(path.join(res.sendFile.mock.calls[0].arguments[1].root, res.sendFile.mock.calls[0].arguments[0]), /encryptionkeys[/\\]test.file/)
   })
 
   void it('should raise error for slashes in filename', () => {
