@@ -173,8 +173,8 @@ describe('AboutComponent', () => {
 
         component.populateSlideshowFromFeedbacks()
 
-        expect(sanitizer.bypassSecurityTrustHtml).toHaveBeenCalledTimes(1)
-        const sanitizedHtml = sanitizer.bypassSecurityTrustHtml.mock.calls[0][0]
+        expect(sanitizer.bypassSecurityTrustHtml).not.toHaveBeenCalled()
+        const sanitizedHtml = galleryRef.addImage.mock.calls[0][0].args
         expect(sanitizedHtml).toContain('<p class="feedback-comment">Great!</p>')
         expect(sanitizedHtml).toContain('feedback-stars')
         expect((sanitizedHtml.match(/fas fa-star/g) ?? []).length).toBe(3)

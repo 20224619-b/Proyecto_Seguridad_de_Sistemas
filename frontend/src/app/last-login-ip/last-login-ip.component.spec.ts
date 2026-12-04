@@ -68,10 +68,11 @@ describe('LastLoginIpComponent', () => {
         expect(console.log).toHaveBeenCalled()
     })
 
-    it('should set Last-Login IP from JWT as trusted HTML', () => {
+    it('should set Last-Login IP from JWT as untrusted HTML (sanitized by Angular)', () => {
         localStorage.setItem('token', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7Imxhc3RMb2dpbklwIjoiMS4yLjMuNCJ9fQ.RAkmdqwNypuOxv3SDjPO4xMKvd1CddKvDFYDBfUt3bg')
         component.ngOnInit()
-        expect(sanitizer.bypassSecurityTrustHtml).toHaveBeenCalledWith('<small>1.2.3.4</small>')
+        expect(component.lastLoginIp).toBe('<small>1.2.3.4</small>')
+        expect(sanitizer.bypassSecurityTrustHtml).not.toHaveBeenCalled()
     })
 
     it('should not set Last-Login IP if none is present in JWT', () => {
