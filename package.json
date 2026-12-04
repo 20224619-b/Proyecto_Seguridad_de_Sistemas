@@ -193,6 +193,7 @@
     "typescript-eslint": "^8.57.1"
   },
   "overrides": {
+    "tar": "^8.0.2",
     "ws": "^8.23.1"
   },
   "engines": {

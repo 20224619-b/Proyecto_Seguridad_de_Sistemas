@@ -23,13 +23,20 @@ jobs:
 
       - name: Escaneo de código fuente (SQLi y XSS)
         run: |
-          semgrep scan --config p/owasp-top-ten --config p/javascript --config p/typescript --config ./xss-rule.yaml --error --text --sarif -o semgrep.sarif routes frontend/src/app
+          semgrep scan --config p/owasp-top-ten --config p/javascript --config p/typescript --config ./xss-rule.yaml --error --text --sarif-output=semgrep.sarif routes frontend/src/app
 
       - name: Subir reporte SARIF
         if: always()
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: semgrep.sarif
+
+      - name: Guardar reporte SARIF como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-semgrep
+          path: semgrep.sarif
 
 # FASE 2: Análisis Dependencias (SCA) - Aqua Trivy
   fase2-sca-trivy:

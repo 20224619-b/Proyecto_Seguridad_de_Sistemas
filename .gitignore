@@ -71,3 +71,7 @@ config/*.yml
 # Misc
 .playwright-mcp/
 cypress/screenshots/
+
+# Claves TLS de Terraform: nunca en el repositorio
+terraform/certs/*.key
+infrastructure/terraform/certs/*.key
