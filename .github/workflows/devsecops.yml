@@ -9,7 +9,6 @@ on:
 permissions:
   contents: read
   security-events: write
-  issues: write
 
 jobs:
   # FASE 1: Análisis Estático (SAST) - Semgrep
@@ -68,7 +67,7 @@ jobs:
       - name: Despliegue local en entorno aislado
         run: |
           docker run -d --name juice-shop-efimero -p 3000:3000 juice-shop-staging
-          sleep 15
+          sleep 20
           docker ps
           curl -I http://localhost:3000
 
@@ -85,13 +84,12 @@ jobs:
         run: |
           docker build -t juice-shop-fix .
           docker run -d -p 3000:3000 --name juice-shop juice-shop-fix
-          sleep 15
+          sleep 30
 
       - name: Ejecutar escaneo DAST con OWASP ZAP
-        uses: zaproxy/action-baseline@v0.12.0
-        with:
-          target: 'http://localhost:3000'
-          fail_action: false
+        run: |
+          chmod a+rwx "${{ github.workspace }}"
+          docker run --rm --network="host" -v "${{ github.workspace }}:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:3000 -r report_html.html || true
 
       - name: Subir reporte HTML de ZAP
         if: always()
@@ -99,4 +97,3 @@ jobs:
         with:
           name: zap-report
           path: report_html.html
-          allow_issue_writing: false
