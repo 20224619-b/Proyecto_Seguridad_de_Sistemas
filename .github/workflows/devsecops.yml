@@ -1,8 +1,8 @@
-name: Arquitectura Pipeline DevSecOps (Fases 1 a 3)
+name: Arquitectura Pipeline DevSecOps (Fases 1 a 4)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, fix/remediacion-seguridad ]
   pull_request:
     branches: [ main ]
 
@@ -31,7 +31,7 @@ jobs:
         with:
           sarif_file: semgrep.sarif
 
-# FASE 2: Análisis Dependencias (SCA) - Aqua Trivy
+  # FASE 2: Análisis Dependencias (SCA) - Aqua Trivy
   fase2-sca-trivy:
     name: "FASE 2: Análisis Dependencias (SCA)"
     runs-on: ubuntu-latest
@@ -70,3 +70,31 @@ jobs:
           sleep 15
           docker ps
           curl -I http://localhost:3000
+
+  # FASE 4: Análisis Dinámico (DAST) - OWASP ZAP
+  fase4-dast-zap:
+    name: "FASE 4: Análisis Dinámico (DAST)"
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Construir y levantar la aplicación en Docker
+        run: |
+          docker build -t juice-shop-fix .
+          docker run -d -p 3000:3000 --name juice-shop juice-shop-fix
+          sleep 15
+
+      - name: Ejecutar escaneo DAST con OWASP ZAP
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: 'http://localhost:3000'
+          fail_action: false
+
+      - name: Subir reporte HTML de ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: report_html.html
