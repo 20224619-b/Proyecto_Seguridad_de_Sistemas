@@ -98,3 +98,4 @@ jobs:
         with:
           name: zap-report
           path: report_html.html
+          allow_issue_writing: false
